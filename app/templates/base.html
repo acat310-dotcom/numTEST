@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" href="system-data-icon"> <!-- 示意圖標 -->
+</head>
+
+<body>
+    <header class="navbar">
+        <a href="/" class="navbar-brand">📊 數值監控系統</a>
+        <nav class="nav-links">
+            <a href="/" id="nav-index">資料輸入</a>
+            <a href="/admin" id="nav-admin">管理後台</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer style="text-align: center; color: var(--text-muted); padding: 2rem 0; font-size: 0.875rem;">
+        &copy; 2026 數值監控系統 - Production Ready FastAPI App
+    </footer>
+
+    <script>
+        // 設定選中的導航列樣式
+        document.addEventListener('DOMContentLoaded', () => {
+            const path = window.location.pathname;
+            if (path === '/') document.getElementById('nav-index').classList.add('active');
+            if (path === '/admin') document.getElementById('nav-admin').classList.add('active');
+        });
+    </script>
+</body>
+
+</html>

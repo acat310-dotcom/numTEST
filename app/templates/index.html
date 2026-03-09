@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 0 auto;">
+    <h2>📥 數據資料輸入</h2>
+    <p style="color: var(--text-muted); margin-bottom: 1.5rem;">請在下方輸入數值以進行即時紀錄與分析。</p>
+
+    <form id="numberForm" onsubmit="event.preventDefault(); submitData();">
+        <div class="form-group">
+            <label for="numberInput">輸入數值</label>
+            <input type="number" id="numberInput" placeholder="例如: 42" required step="1">
+        </div>
+        <button type="submit" id="submitBtn" class="btn btn-primary">傳送數據</button>
+    </form>
+
+    <div id="responseAlert" class="alert"></div>
+</div>
+
+<script>
+    async function submitData() {
+        const input = document.getElementById('numberInput');
+        const btn = document.getElementById('submitBtn');
+        const alertBox = document.getElementById('responseAlert');
+        const value = parseInt(input.value);
+
+        if (isNaN(value)) {
+            showAlert('請輸入有效整數', 'error');
+            return;
+        }
+
+        // 禁用按鈕防止重複送出
+        btn.disabled = true;
+        btn.textContent = '處理中...';
+        alertBox.style.display = 'none';
+
+        try {
+            const response = await fetch('/api/numbers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ value: value })
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.success) {
+                showAlert(result.message, 'success');
+                input.value = '';
+            } else {
+                showAlert(result.detail || result.message || '送出失敗，請稍後再試', 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showAlert('網路錯誤或伺服器連線失敗', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '傳送數據';
+        }
+    }
+
+    function showAlert(message, type) {
+        const alertBox = document.getElementById('responseAlert');
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type}`;
+        alertBox.style.display = 'block';
+    }
+</script>
+{% endblock %}

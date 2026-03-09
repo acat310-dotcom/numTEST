@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-section"
+    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h2>📊 管理控制台</h2>
+    <span id="refresh-indicator" style="font-size: 0.75rem; color: var(--text-muted);">每 5 秒自動更新...</span>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-item">
+        <span class="stat-label">總筆數</span>
+        <span id="stat-total" class="stat-value">0</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">危險筆數</span>
+        <span id="stat-danger" class="stat-value" style="color: var(--danger);">0</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">最新值 / 狀態</span>
+        <span id="stat-latest" class="stat-value">--</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>數值</th>
+                    <th>狀態</th>
+                    <th>建立時間</th>
+                </tr>
+            </thead>
+            <tbody id="logsTable">
+                <tr>
+                    <td colspan="3" style="text-align: center; padding: 2rem;">正在載入數據...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function updateAdminData() {
+        try {
+            // 同步取得數據與摘要
+            const [logsRes, summaryRes] = await Promise.all([
+                fetch('/api/numbers?limit=50'),
+                fetch('/api/summary')
+            ]);
+
+            const logs = await logsRes.json();
+            const summary = await summaryRes.json();
+
+            // 1. 更新統計卡片
+            document.getElementById('stat-total').textContent = summary.total_count;
+            document.getElementById('stat-danger').textContent = summary.danger_count;
+
+            if (summary.latest_value !== null) {
+                const statusLabel = summary.latest_status === 'danger' ? '危險' : '正常';
+                document.getElementById('stat-latest').textContent = `${summary.latest_value} (${statusLabel})`;
+                document.getElementById('stat-latest').style.color = summary.latest_status === 'danger' ? 'var(--danger)' : 'var(--success)';
+            }
+
+            // 2. 更新表格
+            const tableBody = document.getElementById('logsTable');
+            if (!logs || logs.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 2rem; color: var(--text-muted);">目前尚無資料</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = logs.map(log => {
+                const isDanger = log.status === 'danger';
+                const rowClass = isDanger ? 'row-danger' : '';
+                const badgeClass = isDanger ? 'badge-danger' : 'badge-normal';
+                const statusText = isDanger ? '危險' : '正常';
+
+                return `
+                <tr class="${rowClass}">
+                    <td>${log.value}</td>
+                    <td><span class="badge ${badgeClass}">${statusText}</span></td>
+                    <td>${new Date(log.created_at).toLocaleString()}</td>
+                </tr>
+            `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Update Error:', error);
+            // 若發生錯誤，不中斷計時器，但在 UI 顯示最後更新失敗 (可選)
+        }
+    }
+
+    // 首次載入與定時刷新
+    updateAdminData();
+    setInterval(updateAdminData, 5000);
+</script>
+{% endblock %}
